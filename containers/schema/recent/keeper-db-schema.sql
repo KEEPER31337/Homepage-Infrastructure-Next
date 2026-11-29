@@ -1607,6 +1607,97 @@ CREATE TABLE `vote_choice` (
   DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_unicode_ci;
 
+DROP TABLE IF EXISTS `wiki_document`;
+CREATE TABLE `wiki_document` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `current_revision_no` INT NOT NULL,
+  `created_at` DATETIME(6) NOT NULL,
+  `updated_at` DATETIME(6) NOT NULL,
+
+  PRIMARY KEY (`id`),
+
+  KEY `idx_wiki_document_updated_at` (`updated_at`),
+
+  CONSTRAINT `chk_wiki_document_revision_no`
+    CHECK (`current_revision_no` >= 1)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `wiki_revision`;
+CREATE TABLE `wiki_revision` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `document_id` INT NOT NULL,
+  `revision_no` INT NOT NULL,
+  `author_id` INT NOT NULL,
+  `title` VARCHAR(250) NOT NULL,
+  `content` MEDIUMTEXT NOT NULL,
+  `edit_summary` VARCHAR(250) NULL,
+  `created_at` DATETIME(6) NOT NULL,
+  `hidden` BOOLEAN NOT NULL DEFAULT FALSE,
+  `added_line_count` INT NOT NULL,
+  `removed_line_count` INT NOT NULL,
+
+  PRIMARY KEY (`id`),
+
+  UNIQUE KEY `uq_wiki_revision_document_no` (`document_id`, `revision_no`),
+
+  KEY `idx_wiki_revision_author` (`author_id`),
+
+  CONSTRAINT `fk_wiki_revision_document`
+    FOREIGN KEY (`document_id`) REFERENCES `wiki_document` (`id`)
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_wiki_revision_author_member`
+    FOREIGN KEY (`author_id`) REFERENCES `member` (`id`)
+    ON DELETE RESTRICT,
+
+  CONSTRAINT `chk_wiki_revision_no`
+    CHECK (`revision_no` >= 1)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `wiki_tag`;
+CREATE TABLE `wiki_tag` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(30) NOT NULL,
+  `created_by` INT NOT NULL,
+  `created_at` DATETIME(6) NOT NULL,
+
+  PRIMARY KEY (`id`),
+
+  UNIQUE KEY `uq_wiki_tag_name` (`name`),
+
+  KEY `idx_wiki_tag_created_by` (`created_by`),
+
+  CONSTRAINT `fk_wiki_tag_created_by_member`
+    FOREIGN KEY (`created_by`) REFERENCES `member` (`id`)
+    ON DELETE RESTRICT
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `rel_wiki_document_tag`;
+CREATE TABLE `rel_wiki_document_tag` (
+  `document_id` INT NOT NULL,
+  `tag_id` INT NOT NULL,
+
+  PRIMARY KEY (`document_id`, `tag_id`),
+
+  KEY `idx_rel_wiki_document_tag_tag` (`tag_id`, `document_id`),
+
+  CONSTRAINT `fk_rel_wiki_document_tag_document`
+    FOREIGN KEY (`document_id`) REFERENCES `wiki_document` (`id`)
+    ON DELETE CASCADE,
+
+  CONSTRAINT `fk_rel_wiki_document_tag_tag`
+    FOREIGN KEY (`tag_id`) REFERENCES `wiki_tag` (`id`)
+    ON DELETE CASCADE
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4
+  COLLATE=utf8mb4_unicode_ci;
+
 --
 -- Dumping events for database 'keeper'
 --
